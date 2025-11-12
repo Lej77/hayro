@@ -16,9 +16,20 @@ use std::sync::Arc;
 #[rustfmt::skip]
 #[allow(non_snake_case)]
 mod render;
+#[cfg(feature = "no-leaks")]
+mod allocator;
 mod load;
 mod svg;
 mod write;
+
+#[cfg(feature = "no-leaks")]
+fn no_leaks<R>(f: impl FnOnce() -> R) -> R {
+    allocator::ThreadLocalAlloc::with_no_leaks(|_| f())
+}
+#[cfg(not(feature = "no-leaks"))]
+fn no_leaks<R>(f: impl FnOnce() -> R) -> R {
+    f()
+}
 
 const REPLACE: Option<&str> = option_env!("REPLACE");
 const STORE: Option<&str> = option_env!("STORE");
@@ -177,16 +188,19 @@ fn interpreter_settings() -> InterpreterSettings {
 }
 
 pub fn run_render_test(name: &str, file_path: &str, range_str: Option<&str>) {
-    let pdf = load_pdf(file_path);
+    let _: &PathBuf = &*WORKSPACE_PATH;
+    no_leaks(|| {
+        let pdf = load_pdf(file_path);
 
-    let settings = interpreter_settings();
+        let settings = interpreter_settings();
 
-    let range = range_str.and_then(parse_range);
-    check_render(
-        name,
-        RENDER_SNAPSHOTS_PATH.clone(),
-        render_pdf(&pdf, name, settings, range),
-    );
+        let range = range_str.and_then(parse_range);
+        check_render(
+            name,
+            RENDER_SNAPSHOTS_PATH.clone(),
+            render_pdf(&pdf, name, settings, range),
+        );
+    })
 }
 
 fn render_pdf(

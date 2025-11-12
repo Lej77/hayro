@@ -17,6 +17,11 @@ path = "src/iterate.rs"
 name = "tests"
 path = "tests/mod.rs"
 
+[features]
+default = []
+
+no-leaks = []
+
 [dependencies]
 hayro = { workspace = true }
 hayro-write = { workspace = true }
