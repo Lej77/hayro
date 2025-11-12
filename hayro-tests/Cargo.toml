@@ -18,7 +18,7 @@ name = "tests"
 path = "tests/mod.rs"
 
 [features]
-default = []
+default = ["no-leaks"]
 
 no-leaks = []
 

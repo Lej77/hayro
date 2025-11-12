@@ -24,7 +24,11 @@ mod write;
 
 #[cfg(feature = "no-leaks")]
 fn no_leaks<R>(f: impl FnOnce() -> R) -> R {
-    allocator::ThreadLocalAlloc::with_no_leaks(|_| f())
+    allocator::ThreadLocalAlloc::with_no_leaks(|allocator| {
+        let result = f();
+        allocator.forget_panic_allocations();
+        result
+    })
 }
 #[cfg(not(feature = "no-leaks"))]
 fn no_leaks<R>(f: impl FnOnce() -> R) -> R {
@@ -189,6 +193,7 @@ fn interpreter_settings() -> InterpreterSettings {
 
 pub fn run_render_test(name: &str, file_path: &str, range_str: Option<&str>) {
     let _: &PathBuf = &*WORKSPACE_PATH;
+    let _: &PathBuf = &*RENDER_SNAPSHOTS_PATH;
     no_leaks(|| {
         let pdf = load_pdf(file_path);
 
